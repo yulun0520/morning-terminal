@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>早安金融特報 | 8:30 盤前決策儀表板</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              900: '#0f172a',
+              darkBg: '#0B0F17',
+              cardBg: '#151C28',
+              border: '#2A3447'
+            },
+            bull: '#10b981', // 綠色/利多 (或紅/綠依習慣，此處統一使用國際通用綠多紅空，附文字說明)
+            bear: '#ef4444'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 自訂捲軸樣式 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0F17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2A3447;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3B82F6;
+    }
+  </style>
+</head>
+<body class="bg-brand-darkBg text-slate-200 font-sans min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- 頂部頂級資訊導覽列 -->
+  <header class="bg-brand-cardBg/90 border-b border-brand-border sticky top-0 z-50 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+      <!-- 標題與 logo -->
+      <div class="flex items-center space-x-3">
+        <div class="p-2 bg-blue-600/20 text-blue-400 rounded-lg border border-blue-500/30">
+          <i data-lucide="trending-up" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            早安金融特報 <span class="text-xs bg-blue-600/30 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded">8:30 盤前速報</span>
+          </h1>
+          <p class="text-xs text-slate-400">專為開盤決策打造的關鍵情報匯總</p>
+        </div>
+      </div>
+
+      <!-- 時間與倒數計時器 -->
+      <div class="flex items-center space-x-6 text-sm">
+        <div class="hidden sm:flex flex-col text-right">
+          <span id="current-time" class="font-mono text-base text-slate-200 font-semibold">08:30:00 AM</span>
+          <span id="current-date" class="text-xs text-slate-400">2026年8月14日 星期五</span>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl px-4 py-1.5 flex items-center space-x-3">
+          <i data-lucide="clock" class="w-4 h-4 text-amber-400 animate-pulse"></i>
+          <div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider">距台股開盤 (09:00)</div>
+            <div id="countdown" class="font-mono font-bold text-amber-400 text-sm">00時30分00秒</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 即時市場行情跑馬燈/指標卡 -->
+    <div class="bg-slate-950/60 border-t border-brand-border/60 py-2 px-4 overflow-x-auto text-xs whitespace-nowrap">
+      <div class="max-w-7xl mx-auto flex items-center space-x-6 text-slate-300" id="market-ticker">
+        <!-- JS 動態渲染或預設市場數據 -->
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區域 -->
+  <main class="max-w-7xl mx-auto px-4 py-6 flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
+
+    <!-- 左側主要區域：AI 晨報與新聞列表 (占 8 欄) -->
+    <section class="lg:col-span-8 space-y-6">
+
+      <!-- AI 盤前速報決策區 -->
+      <div class="bg-gradient-to-r from-slate-900 via-brand-cardBg to-slate-900 border border-blue-500/30 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+          <div class="flex items-center space-x-2">
+            <div class="p-1.5 bg-amber-500/20 text-amber-400 rounded-md">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="font-bold text-white text-lg flex items-center gap-2">
+                Gemini AI 盤前重點決策簡報
+              </h2>
+              <p class="text-xs text-slate-400">實時檢索隔夜美股與最新國際財經新聞摘要</p>
+            </div>
+          </div>
+          <button id="btn-generate-ai" onclick="generateAiReport()" class="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-xs px-4 py-2.5 rounded-xl transition flex items-center justify-center space-x-2 shadow-md hover:shadow-blue-500/20 active:scale-95">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="ai-icon"></i>
+            <span>產生 8:30 最新 AI 晨報</span>
+          </button>
+        </div>
+
+        <!-- AI 簡報內容展示區 -->
+        <div id="ai-report-container" class="bg-slate-950/70 rounded-xl p-4 border border-slate-800/80 text-sm leading-relaxed text-slate-300 min-h-[120px] relative">
+          <div id="ai-placeholder" class="text-slate-400 text-xs flex flex-col items-center justify-center py-6 space-y-2">
+            <i data-lucide="brain-circuit" class="w-8 h-8 text-slate-600"></i>
+            <span>點擊上方按鈕，即時運用 AI 檢索本日最關鍵的開盤決策情報與市場趨勢</span>
+          </div>
+          <div id="ai-loading" class="hidden flex flex-col items-center justify-center py-8 space-y-3">
+            <div class="w-7 h-7 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-xs text-blue-400 font-medium">正在為您進行 Google 聯網檢索與盤前數據分析中...</p>
+          </div>
+          <div id="ai-content" class="hidden space-y-3 text-slate-200">
+            <!-- 內容由 JS 動態生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 新聞過濾與搜尋工具列 -->
+      <div class="bg-brand-cardBg border border-brand-border rounded-xl p-4 flex flex-col md:flex-row justify-between items-center gap-3 shadow-sm">
+        <!-- 分類標籤 -->
+        <div class="flex items-center space-x-1 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 text-xs">
+          <button onclick="setCategory('all')" class="nav-tab active-tab bg-blue-600 text-white px-3 py-1.5 rounded-lg transition whitespace-nowrap font-medium" data-cat="all">全部要聞</button>
+          <button onclick="setCategory('tw')" class="nav-tab bg-slate-800 text-slate-300 hover:bg-slate-700 px-3 py-1.5 rounded-lg transition whitespace-nowrap" data-cat="tw">台股焦點</button>
+          <button onclick="setCategory('us')" class="nav-tab bg-slate-800 text-slate-300 hover:bg-slate-700 px-3 py-1.5 rounded-lg transition whitespace-nowrap" data-cat="us">美股/國際</button>
+          <button onclick="setCategory('tech')" class="nav-tab bg-slate-800 text-slate-300 hover:bg-slate-700 px-3 py-1.5 rounded-lg transition whitespace-nowrap" data-cat="tech">半導體與AI</button>
+          <button onclick="setCategory('macro')" class="nav-tab bg-slate-800 text-slate-300 hover:bg-slate-700 px-3 py-1.5 rounded-lg transition whitespace-nowrap" data-cat="macro">總經/Fed</button>
+        </div>
+
+        <!-- 搜尋與高影響過濾 -->
+        <div class="flex items-center space-x-2 w-full md:w-auto">
+          <div class="relative w-full md:w-48">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400"></i>
+            <input type="text" id="search-input" oninput="renderNews()" placeholder="搜尋關鍵字 (如: 台積電, NVDA)..." class="w-full bg-slate-900 border border-slate-700/80 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500">
+          </div>
+          <button id="toggle-high-impact" onclick="toggleHighImpact()" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg text-xs flex items-center space-x-1 whitespace-nowrap transition">
+            <i data-lucide="zap" class="w-3 h-3 text-amber-400"></i>
+            <span>僅睇高影響</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 財經新聞摘要列表區 -->
+      <div class="space-y-4" id="news-list">
+        <!-- JS 動態插入新聞卡片 -->
+      </div>
+
+    </section>
+
+    <!-- 右側邊欄：盤前 Checklist + 個人筆記 + 重大影響監控 (占 4 欄) -->
+    <aside class="lg:col-span-4 space-y-6">
+
+      <!-- 8:30 盤前 Checklist 操盤準備清單 -->
+      <div class="bg-brand-cardBg border border-brand-border rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
+          <h3 class="font-bold text-white text-base flex items-center gap-2">
+            <i data-lucide="check-square" class="w-4 h-4 text-emerald-400"></i>
+            8:30 盤前準備 Checklist
+          </h3>
+          <span id="checklist-progress" class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-mono">0/5</span>
+        </div>
+
+        <div class="space-y-2.5 text-xs text-slate-300" id="checklist-items">
+          <label class="flex items-center space-x-3 p-2 bg-slate-900/50 hover:bg-slate-900 rounded-lg cursor-pointer border border-transparent hover:border-slate-800 transition">
+            <input type="checkbox" onchange="updateChecklist()" class="rounded border-slate-700 text-blue-600 focus:ring-0 bg-slate-800 w-4 h-4">
+            <span>確認美股指數與台積電 ADR 隔夜漲跌幅</span>
+          </label>
+          <label class="flex items-center space-x-3 p-2 bg-slate-900/50 hover:bg-slate-900 rounded-lg cursor-pointer border border-transparent hover:border-slate-800 transition">
+            <input type="checkbox" onchange="updateChecklist()" class="rounded border-slate-700 text-blue-600 focus:ring-0 bg-slate-800 w-4 h-4">
+            <span>檢查台指期夜盤結算與外資籌碼方向</span>
+          </label>
+          <label class="flex items-center space-x-3 p-2 bg-slate-900/50 hover:bg-slate-900 rounded-lg cursor-pointer border border-transparent hover:border-slate-800 transition">
+            <input type="checkbox" onchange="updateChecklist()" class="rounded border-slate-700 text-blue-600 focus:ring-0 bg-slate-800 w-4 h-4">
+            <span>掃視持股板塊有無重大法說會/營收利多或利空</span>
+          </label>
+          <label class="flex items-center space-x-3 p-2 bg-slate-900/50 hover:bg-slate-900 rounded-lg cursor-pointer border border-transparent hover:border-slate-800 transition">
+            <input type="checkbox" onchange="updateChecklist()" class="rounded border-slate-700 text-blue-600 focus:ring-0 bg-slate-800 w-4 h-4">
+            <span>試算開盤預估價格與觀察 8:45 模擬撮合</span>
+          </label>
+          <label class="flex items-center space-x-3 p-2 bg-slate-900/50 hover:bg-slate-900 rounded-lg cursor-pointer border border-transparent hover:border-slate-800 transition">
+            <input type="checkbox" onchange="updateChecklist()" class="rounded border-slate-700 text-blue-600 focus:ring-0 bg-slate-800 w-4 h-4">
+            <span>確認今日停損停利計畫與風險曝險比率</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 開盤個人策略與速記 -->
+      <div class="bg-brand-cardBg border border-brand-border rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
+          <h3 class="font-bold text-white text-base flex items-center gap-2">
+            <i data-lucide="edit-3" class="w-4 h-4 text-blue-400"></i>
+            今日開盤筆記 & 觀測焦點
+          </h3>
+          <button onclick="saveNotes()" class="text-xs text-blue-400 hover:text-blue-300 font-medium">儲存筆記</button>
+        </div>
+        <textarea id="trading-notes" rows="5" placeholder="寫下您今天的擬定策略（例如：若台積電開高於 1050 則觀察半導體供應鏈...）" class="w-full bg-slate-900/80 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500 leading-relaxed"></textarea>
+        <p id="notes-status" class="text-[10px] text-slate-500 mt-1 text-right">已自動暫存於本地記憶體</p>
+      </div>
+
+      <!-- 8:30 觀察指標雷達 -->
+      <div class="bg-brand-cardBg border border-brand-border rounded-xl p-5 shadow-sm space-y-3">
+        <h3 class="font-bold text-white text-base flex items-center gap-2 border-b border-slate-800 pb-2">
+          <i data-lucide="compass" class="w-4 h-4 text-purple-400"></i>
+          開盤溫度計 (8:30 預估)
+        </h3>
+        
+        <div class="space-y-3 text-xs">
+          <div>
+            <div class="flex justify-between text-slate-300 mb-1">
+              <span>國際美股氣氛 (隔夜)</span>
+              <span class="text-emerald-400 font-bold">偏多 🐂 (+0.8%)</span>
+            </div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-emerald-500 h-full" style="width: 72%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-slate-300 mb-1">
+              <span>AI/半導體動能</span>
+              <span class="text-emerald-400 font-bold font-mono">費半 +1.4%</span>
+            </div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-emerald-500 h-full" style="width: 80%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-slate-300 mb-1">
+              <span>台匯率影響 (新台幣)</span>
+              <span class="text-amber-400 font-bold">小幅升值</span>
+            </div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-amber-500 h-full" style="width: 55%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="bg-slate-950 border-t border-brand-border py-4 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500 flex flex-col sm:flex-row justify-between items-center gap-2">
+      <div>早安金融特報 &copy; 2026 Morning Alpha Terminal. 專為 8:30 盤前決策打造。</div>
+      <div class="text-[11px] text-slate-600">本工具數據與 AI 摘要僅供參考，不構成任何投資建議。交易請謹慎評估風險。</div>
+    </div>
+  </footer>
+
+  <script>
+    // 1. 初始化全域變數與資料庫
+    const apiKey = ""; // Gemini API 密匙 (系統會於執行環境自動注入)
+    let currentCategory = 'all';
+    let filterHighImpactOnly = false;
+
+    // 預設 8:30 最新金融新聞範例資料
+    const defaultNews = [
+      {
+        id: 1,
+        title: "輝達 (NVIDIA) 隔夜再創高，帶動美股科技股強勢反彈",
+        time: "07:45 AM",
+        category: "tech",
+        sentiment: "bullish", // bullish, bearish, neutral
+        impact: "high", // high, medium, low
+        source: "路透社 / Bloomberg",
+        summary: "輝達新一代 AI 晶片出貨強勁，外資機構全面調升目標價。標普 500 指數與納斯達克同步走高。",
+        takeaway: "開盤利多半導體與 AI 伺服器概念股 (如台積電、鴻海、廣達)。"
+      },
+      {
+        id: 2,
+        title: "台積電 ADR 隔夜大漲 2.3%，換算現股溢價擴大至 12%",
+        time: "07:30 AM",
+        category: "tw",
+        sentiment: "bullish",
+        impact: "high",
+        source: "公開資訊觀測站 / 經濟日報",
+        summary: "受惠先進製程 2nm/3nm 產能持續滿載，台積電 ADR 帶頭衝高。外資昨夜持續加碼台積電相關 ETF。",
+        takeaway: "預估台股今日開盤有機會向上躍升 100-150 點，關注 8:45 模擬撮合價。"
+      },
+      {
+        id: 3,
+        title: "美國最新通膨 PPI 數據低於預期，降息預期升溫",
+        time: "06:50 AM",
+        category: "macro",
+        sentiment: "bullish",
+        impact: "medium",
+        source: "華爾街日報",
+        summary: "美國 7 月 PPI 年增率減緩，顯示通膨壓力逐步減退，市場預估聯準會 (Fed) 下一次會議降息 1 碼機率達 85%。",
+        takeaway: "美債殖利率回落，科技股資金面獲得支撐，新台幣升值機率高。"
+      },
+      {
+        id: 4,
+        title: "大立光法說會釋出觀望訊號，手機供應鏈盤前備受考驗",
+        time: "08:10 AM",
+        category: "tw",
+        sentiment: "bearish",
+        impact: "medium",
+        source: "工商時報",
+        summary: "光學龍頭表示下半年需求復甦速度較預期平緩，高階機種拉貨動能仍需觀察蘋果秋季發表會表現。",
+        takeaway: "光學與部分手機零組件族群盤前可能面臨賣壓測試。"
+      },
+      {
+        id: 5,
+        title: "聯發科宣布拓展天璣晶片至車用市場，獲得車廠大單",
+        time: "07:15 AM",
+        category: "tech",
+        sentiment: "bullish",
+        impact: "medium",
+        source: "科技新報",
+        summary: "聯發科展現多角化布局成果，宣布新世代車用高算力平台打入國際供應鏈，增添下半年非手機營收動能。",
+        takeaway: "IC 設計龍頭展現韌性，有利IC設計板塊維持輪動。"
+      },
+      {
+        id: 6,
+        title: "國際原油價格小幅回檔，中東地獄緊張情勢略為降溫",
+        time: "06:30 AM",
+        category: "macro",
+        sentiment: "neutral",
+        impact: "low",
+        source: "CNBC",
+        summary: "布蘭特原油下修至每桶 78 美元，市場重新評估原油供需，航運與能源類股短線動能放緩。",
+        takeaway: "降低整體市場對通膨反彈的疑慮，有利股市整體氣氛。"
+      }
+    ];
+
+    // 即時市場指標資料
+    const marketTickerData = [
+      { name: "道瓊指數", val: "40,850", change: "+120.5", pct: "+0.3%", status: "bull" },
+      { name: "標普 500", val: "5,580", change: "+35.2", pct: "+0.6%", status: "bull" },
+      { name: "納斯達克", val: "17,600", change: "+180.4", pct: "+1.0%", status: "bull" },
+      { name: "費城半導體", val: "5,120", change: "+72.0", pct: "+1.4%", status: "bull" },
+      { name: "台積電 ADR", val: "172.5", change: "+3.88", pct: "+2.3%", status: "bull" },
+      { name: "美元/新台幣", val: "32.15", change: "-0.08", pct: "-0.2%", status: "bull" }, // 台幣升值對台股算偏多
+      { name: "黃金 (COMEX)", val: "2,450", change: "-5.0", pct: "-0.2%", status: "bear" }
+    ];
+
+    // 2. 渲染市場動態 ticker
+    function renderTicker() {
+      const container = document.getElementById('market-ticker');
+      container.innerHTML = marketTickerData.map(item => {
+        const isBull = item.status === 'bull';
+        const colorClass = isBull ? 'text-emerald-400' : 'text-rose-400';
+        const bgBadge = isBull ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-rose-500/10 border-rose-500/20';
+        return `
+          <div class="flex items-center space-x-2 border-r border-slate-800 pr-5">
+            <span class="font-medium text-slate-300">${item.name}</span>
+            <span class="font-mono font-semibold text-slate-100">${item.val}</span>
+            <span class="font-mono ${colorClass} ${bgBadge} border px-1.5 py-0.5 rounded text-[11px] font-medium flex items-center gap-0.5">
+              ${isBull ? '▲' : '▼'} ${item.pct}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 3. 渲染新聞列表
+    function renderNews() {
+      const newsContainer = document.getElementById('news-list');
+      const searchKeyword = document.getElementById('search-input').value.toLowerCase();
+
+      const filtered = defaultNews.filter(item => {
+        const matchCategory = currentCategory === 'all' || item.category === currentCategory;
+        const matchHighImpact = !filterHighImpactOnly || item.impact === 'high';
+        const matchSearch = item.title.toLowerCase().includes(searchKeyword) || 
+                            item.summary.toLowerCase().includes(searchKeyword) ||
+                            item.takeaway.toLowerCase().includes(searchKeyword);
+        return matchCategory && matchHighImpact && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        newsContainer.innerHTML = `
+          <div class="bg-brand-cardBg border border-brand-border rounded-xl p-8 text-center text-slate-400 text-xs">
+            <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 text-slate-600"></i>
+            無符合條件的新聞新聞資訊
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      newsContainer.innerHTML = filtered.map(item => {
+        // 多空標籤與顏色
+        let sentimentBadge = '';
+        if (item.sentiment === 'bullish') {
+          sentimentBadge = `<span class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded text-[11px] font-semibold flex items-center gap-1">🐂 利多</span>`;
+        } else if (item.sentiment === 'bearish') {
+          sentimentBadge = `<span class="bg-rose-500/10 border border-rose-500/30 text-rose-400 px-2 py-0.5 rounded text-[11px] font-semibold flex items-center gap-1">🐻 利空</span>`;
+        } else {
+          sentimentBadge = `<span class="bg-slate-700/50 border border-slate-600 text-slate-300 px-2 py-0.5 rounded text-[11px] font-semibold">⚖️ 中立</span>`;
+        }
+
+        // 影響級別
+        let impactBadge = '';
+        if (item.impact === 'high') {
+          impactBadge = `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded text-[10px] font-bold">高影響</span>`;
+        } else {
+          impactBadge = `<span class="bg-slate-800 text-slate-400 px-2 py-0.5 rounded text-[10px]">一般</span>`;
+        }
+
+        return `
+          <article class="bg-brand-cardBg hover:border-slate-700 border border-brand-border rounded-xl p-4 transition shadow-sm hover:shadow-md space-y-3">
+            <!-- 頂部資訊 -->
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center space-x-2">
+                ${sentimentBadge}
+                ${impactBadge}
+                <span class="text-slate-400 font-mono">${item.time}</span>
+              </div>
+              <span class="text-slate-500 text-[11px]">${item.source}</span>
+            </div>
+
+            <!-- 新聞標題與摘要 -->
+            <div>
+              <h3 class="text-base font-bold text-white mb-1.5 hover:text-blue-400 transition cursor-pointer">
+                ${item.title}
+              </h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                ${item.summary}
+              </p>
+            </div>
+
+            <!-- 盤前重點 Takeaway 卡片 -->
+            <div class="bg-slate-950/80 border border-blue-500/20 rounded-lg p-2.5 flex items-start space-x-2 text-xs">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5"></i>
+              <div>
+                <span class="font-bold text-blue-300">開盤決策參考：</span>
+                <span class="text-slate-200">${item.takeaway}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // 4. 切換分類
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        if (btn.getAttribute('data-cat') === cat) {
+          btn.className = 'nav-tab active-tab bg-blue-600 text-white px-3 py-1.5 rounded-lg transition whitespace-nowrap font-medium';
+        } else {
+          btn.className = 'nav-tab bg-slate-800 text-slate-300 hover:bg-slate-700 px-3 py-1.5 rounded-lg transition whitespace-nowrap';
+        }
+      });
+      renderNews();
+    }
+
+    // 切換僅高影響
+    function toggleHighImpact() {
+      filterHighImpactOnly = !filterHighImpactOnly;
+      const btn = document.getElementById('toggle-high-impact');
+      if (filterHighImpactOnly) {
+        btn.className = 'bg-amber-500/20 border border-amber-500/50 text-amber-300 px-2.5 py-1.5 rounded-lg text-xs flex items-center space-x-1 whitespace-nowrap transition';
+      } else {
+        btn.className = 'bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg text-xs flex items-center space-x-1 whitespace-nowrap transition';
+      }
+      renderNews();
+    }
+
+    // 5. 倒數計時與時間更新
+    function updateClock() {
+      const now = new Date();
+      // 顯示當前時間
+      document.getElementById('current-time').innerText = now.toLocaleTimeString('zh-TW', { hour12: false });
+      
+      // 計算距離今日 09:00:00 的倒數
+      const target = new Date();
+      target.setHours(9, 0, 0, 0);
+
+      let diff = target - now;
+      if (diff < 0) {
+        // 若過 9 點則顯示盤中
+        document.getElementById('countdown').innerText = "交易進行中 (已開盤)";
+        document.getElementById('countdown').className = "font-mono font-bold text-emerald-400 text-sm";
+      } else {
+        const hrs = Math.floor(diff / (1000 * 60 * 60));
+        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const secs = Math.floor((diff % (1000 * 60)) / 1000);
+        document.getElementById('countdown').innerText = 
+          `${String(hrs).padStart(2, '0')}時${String(mins).padStart(2, '0')}分${String(secs).padStart(2, '0')}秒`;
+      }
+    }
+
+    // 6. Checklist 進度計算
+    function updateChecklist() {
+      const checkboxes = document.querySelectorAll('#checklist-items input[type="checkbox"]');
+      let checkedCount = 0;
+      checkboxes.forEach(cb => { if (cb.checked) checkedCount++; });
+      document.getElementById('checklist-progress').innerText = `${checkedCount}/${checkboxes.length}`;
+    }
+
+    // 7. 本地筆記儲存
+    function saveNotes() {
+      const text = document.getElementById('trading-notes').value;
+      localStorage.setItem('morning_trading_notes', text);
+      const status = document.getElementById('notes-status');
+      status.innerText = "已於 " + new Date().toLocaleTimeString() + " 成功儲存！";
+      status.className = "text-[10px] text-emerald-400 mt-1 text-right";
+      setTimeout(() => {
+        status.innerText = "已自動暫存於本地記憶體";
+        status.className = "text-[10px] text-slate-500 mt-1 text-right";
+      }, 3000);
+    }
+
+    function loadNotes() {
+      const saved = localStorage.getItem('morning_trading_notes');
+      if (saved) {
+        document.getElementById('trading-notes').value = saved;
+      }
+    }
+
+    // 8. Gemini API 指數退避請求機制 (無 API key 驗證邏輯，符合環境規範)
+    async function fetchGeminiWithBackoff(url, payload, retries = 5, delays = [1000, 2000, 4000, 8000, 16000]) {
+      for (let i = 0; i < retries; i++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (response.ok) {
+            return await response.json();
+          }
+        } catch (err) {
+          // 靜默重試
+        }
+        if (i < retries - 1) {
+          await new Promise(res => setTimeout(res, delays[i]));
+        }
+      }
+      throw new Error("模型連線逾時或失敗");
+    }
+
+    // 9. AI 生成 8:30 晨報重點 (含 Google Search Grounding)
+    async function generateAiReport() {
+      const placeholder = document.getElementById('ai-placeholder');
+      const loading = document.getElementById('ai-loading');
+      const content = document.getElementById('ai-content');
+      const icon = document.getElementById('ai-icon');
+
+      placeholder.classList.add('hidden');
+      content.classList.add('hidden');
+      loading.classList.remove('hidden');
+      icon.classList.add('animate-spin');
+
+      const systemPrompt = `你是一位專業的台股與美股盤前量化交易分析師。
+請為投資人生成一份精簡、視覺清晰的「早上 8:30 開盤決策晨報」。
+語言：繁體中文。
+格式要求：
+1. 【隔夜美股與全球焦點】：摘要三大重點 (隔夜美股、台積電ADR、國際總經)。
+2. 【台股今日盤前三大預測】：多空傾向、重點觀察族群、潛在風險。
+3. 【30秒開盤動作建議】：給交易者的實用建議。
+請使用列點與適當的表情符號 (🐂 🐻 💡)，文字精煉，直指核心。`;
+
+      const userQuery = `請檢索今日最新隔夜美股數據、台積電 ADR 漲跌、關鍵財經新聞，並為我總結早上 8:30 的開盤關鍵資訊。`;
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+      
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        tools: [{ "google_search": {} }] // 開啟 Google Search 工具抓取實時新聞
+      };
+
+      try {
+        const result = await fetchGeminiWithBackoff(endpoint, payload);
+        const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (text) {
+          // 提取來源參考 (若有)
+          const attributions = result.candidates?.[0]?.groundingMetadata?.groundingAttributions;
+          let sourcesHtml = '';
+          if (attributions && attributions.length > 0) {
+            const sources = attributions
+              .map(a => `<a href="${a.web?.uri}" target="_blank" class="text-blue-400 hover:underline border-b border-blue-400/30 mr-2">${a.web?.title || '即時新聞連結'}</a>`)
+              .slice(0, 3)
+              .join(' | ');
+            sourcesHtml = `<div class="text-[11px] text-slate-500 pt-2 border-t border-slate-800 mt-3">📰 實時資料來源: ${sources}</div>`;
+          }
+
+          // 簡單把換行與粗體處理成良好 HTML
+          const formattedText = text
+            .replace(/\*\*(.*?)\*\*/g, '<strong class="text-blue-300 font-bold">$1</strong>')
+            .replace(/\n/g, '<br>');
+
+          content.innerHTML = `
+            <div class="prose prose-invert max-w-none text-xs leading-relaxed">
+              ${formattedText}
+            </div>
+            ${sourcesHtml}
+          `;
+          content.classList.remove('hidden');
+        } else {
+          throw new Error("未接收到有效的文字回覆");
+        }
+      } catch (err) {
+        content.innerHTML = `
+          <div class="text-xs text-rose-400 p-2 bg-rose-500/10 border border-rose-500/20 rounded-lg flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            <span>無法取得 AI 晨報內容。請檢查網路連線或稍後再試。</span>
+          </div>
+        `;
+        content.classList.remove('hidden');
+      } finally {
+        loading.classList.add('hidden');
+        icon.classList.remove('animate-spin');
+        lucide.createIcons();
+      }
+    }
+
+    // 10. 頁面初始化
+    window.onload = function() {
+      lucide.createIcons();
+      renderTicker();
+      renderNews();
+      loadNotes();
+      updateClock();
+      setInterval(updateClock, 1000);
+    };
+  </script>
+</body>
+</html>
+
